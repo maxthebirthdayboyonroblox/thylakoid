@@ -1,0 +1,1780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Light Reactions Mastery: Thylakoid Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #0b1512;
+      --bg-card: #11211c;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-cyan: #06b6d4;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 18%, rgba(6, 182, 212, 0.12), transparent 34%),
+        radial-gradient(circle at 50% 95%, rgba(245, 158, 11, 0.08), transparent 40%);
+      min-height: 100vh;
+      color: #f1f5f9;
+    }
+
+    .glass-card {
+      background: rgba(17, 33, 28, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(16, 185, 129, 0.22);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    @keyframes electronFlow {
+      0% { stroke-dashoffset: 24; }
+      100% { stroke-dashoffset: 0; }
+    }
+    @keyframes unlockGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      50% { box-shadow: 0 0 22px 5px rgba(16, 185, 129, 0.72); }
+    }
+
+    .animate-pop { animation: popIn 0.22s ease-out forwards; }
+    .animate-shake { animation: shake 0.36s ease-in-out; }
+    .animate-unlock { animation: unlockGlow 1.8s infinite; }
+    .electron-dash {
+      stroke-dasharray: 6 4;
+      animation: electronFlow 1.2s linear infinite;
+    }
+
+    /* Diagram Container with fixed 1000:600 aspect ratio */
+    .diagram-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1000 / 600;
+      background: #ffffff;
+      border-radius: 1rem;
+      overflow: hidden;
+    }
+
+    /* Percentage-positioned HTML drop zones over the SVG */
+    .drop-zone {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      min-width: 11.8%;
+      max-width: 17.5%;
+      min-height: 7.2%;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 2px dashed #94a3b8;
+      background: rgba(255, 255, 255, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: clamp(9px, 1.02vw, 12.5px);
+      font-weight: 700;
+      color: #475569;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+      z-index: 10;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .drop-zone.drag-over {
+      border-color: #06b6d4;
+      border-style: dashed;
+      background: #ecfeff;
+      transform: translate(-50%, -50%) scale(1.1);
+      box-shadow: 0 0 0 4px rgba(6, 182, 212, 0.3);
+      z-index: 25;
+    }
+
+    .drop-zone.filled {
+      border-style: solid;
+      border-color: #059669;
+      background: #ecfdf5;
+      color: #064e3b;
+      cursor: grab;
+    }
+    .drop-zone.filled:active { cursor: grabbing; }
+
+    .drop-zone.graded-correct {
+      border-style: solid;
+      border-color: #16a34a;
+      background: #dcfce7;
+      color: #14532d;
+      cursor: default;
+    }
+
+    .drop-zone.graded-wrong {
+      border-style: solid;
+      border-color: #dc2626;
+      background: #fee2e2;
+      color: #7f1d1d;
+      cursor: default;
+    }
+
+    .slot-num-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: clamp(16px, 1.65vw, 21px);
+      height: clamp(16px, 1.65vw, 21px);
+      border-radius: 999px;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: clamp(9px, 0.9vw, 11px);
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .drop-zone.graded-correct .slot-num-badge { background: #16a34a; }
+    .drop-zone.graded-wrong .slot-num-badge { background: #dc2626; }
+
+    .remove-chip-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.12);
+      color: #0f172a;
+      font-size: 11px;
+      line-height: 1;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .remove-chip-btn:hover {
+      background: #ef4444;
+      color: #ffffff;
+    }
+
+    /* Word Bank Chips */
+    .word-chip {
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+    }
+    .word-chip:hover:not(.used-chip) {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.22);
+    }
+    .word-chip:active:not(.used-chip) { cursor: grabbing; }
+    .word-chip.used-chip {
+      text-decoration: line-through;
+      opacity: 0.4;
+      background: #e2e8f0;
+      color: #64748b;
+      border-color: #cbd5e1;
+      cursor: not-allowed;
+    }
+
+    #word-bank-tray.drag-return-over {
+      border-color: #f59e0b;
+      background: #fffbeb;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+    }
+
+    /* Floating Pointer Drag Ghost */
+    #drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%) scale(1.06);
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: #059669;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 13px;
+      box-shadow: 0 12px 28px rgba(5, 150, 105, 0.45);
+      display: none;
+      white-space: nowrap;
+      border: 2px solid #a7f3d0;
+    }
+
+    /* Hint Tooltip */
+    .hint-tooltip {
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 8px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s;
+      z-index: 40;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    .hints-enabled .drop-zone:hover .hint-tooltip,
+    .hints-enabled .drop-zone:focus .hint-tooltip {
+      opacity: 1;
+      https://sites.google.com/view/light-reactions-mastery-thylak/full-page-embed
+    }
+   html, body {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+}
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- FLOATING POINTER DRAG GHOST -->
+  <div id="drag-ghost"></div>
+
+  <!-- STICKY TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 bg-[#0b1512]/90 backdrop-blur-md border-b border-emerald-500/20 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Brand Logo (Returns to Home Hub) -->
+      <div class="flex items-center justify-between">
+        <button onclick="switchMode('home')" class="flex items-center gap-3 text-left group focus:outline-none">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20 group-hover:scale-105 transition">
+            <svg class="w-6 h-6 text-amber-200" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="text-base sm:text-lg font-extrabold text-white tracking-tight group-hover:text-emerald-300 transition">Thylakoid Lab</div>
+            <div class="text-[11px] font-semibold text-emerald-400/90">Light Reactions Mastery</div>
+          </div>
+        </button>
+
+        <!-- Mobile Cheat Sheet Button -->
+        <button onclick="openCheatSheet()" class="lg:hidden px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold hover:bg-amber-500/30 transition">
+          📖 Cheat Sheet
+        </button>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex flex-wrap items-center gap-1.5" aria-label="Study Modes">
+        <button data-nav="home" onclick="switchMode('home')" class="nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">Home</button>
+        <button data-nav="diagram" onclick="switchMode('diagram')" class="nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">1. Diagram</button>
+        <button data-nav="relay" onclick="switchMode('relay')" class="nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">2. Electron Relay</button>
+        <button data-nav="sorter" onclick="switchMode('sorter')" class="nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">3. Input/Output</button>
+        <button data-nav="blitz" onclick="switchMode('blitz')" class="nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">4. Boss Blitz</button>
+      </nav>
+
+      <!-- Live XP Pill + Cheat Sheet -->
+      <div class="flex items-center gap-2.5">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-xs font-extrabold">
+          <span class="text-amber-400">⚡</span>
+          <span><span id="nav-xp-count">0</span> XP</span>
+        </div>
+        <button onclick="openCheatSheet()" class="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shadow-md transition">
+          <span>📖</span> Quick Cheat Sheet
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl shadow-2xl border font-bold text-sm"></div>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-16">
+
+    <!-- ==================== VIEW 0: FRONT PAGE (HOME HUB) ==================== -->
+    <section id="view-home" class="space-y-6 animate-pop">
+      <!-- Hero Banner -->
+      <div class="relative overflow-hidden rounded-3xl glass-card p-6 sm:p-10 shadow-2xl">
+        <div class="absolute -right-12 -top-12 w-64 h-64 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none"></div>
+        <div class="absolute -left-10 -bottom-16 w-64 h-64 rounded-full bg-amber-400/10 blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10 max-w-3xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-extrabold tracking-wide mb-4">
+            <span>☀️</span> STUDY GUIDE 1 • LIGHT-DEPENDENT REACTIONS ONLY
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-black text-white leading-tight tracking-tight">
+            Master the <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-cyan-300 to-amber-300">Thylakoid Lab</span>
+          </h1>
+          <p class="text-slate-300 text-sm sm:text-base mt-3 leading-relaxed">
+            Your interactive mission: conquer the Light-Dependent Reactions of photosynthesis. Label the thylakoid membrane, trace photolysis and the 9-step electron transport chain, sort inputs vs. outputs, and defeat the 22-question Test-Day Boss!
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 mt-6">
+            <button onclick="switchMode('diagram')" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-500/25 transition transform hover:-translate-y-0.5">
+              🚀 Start with Diagram Labeler
+            </button>
+            <button onclick="openCheatSheet()" class="px-5 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-bold text-sm sm:text-base transition">
+              📖 Open Cheat Sheet
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mastery Progress Strip -->
+      <div class="glass-card rounded-3xl p-5 sm:p-6 shadow-xl">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <!-- Total XP & Completion -->
+          <div class="flex-1 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">Lab Mastery Progress</div>
+                <div class="text-xl font-extrabold text-white">
+                  <span id="hub-xp">0</span> XP <span class="text-slate-400 font-semibold text-sm">• <span id="hub-rank">Chloroplast Novice</span></span>
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="text-2xl font-black text-amber-400"><span id="hub-completion-pct">0</span>%</div>
+                <div class="text-[11px] font-semibold text-slate-400">Overall Lab Completion</div>
+              </div>
+            </div>
+            <div class="w-full h-3 rounded-full bg-slate-900/90 border border-emerald-500/25 overflow-hidden">
+              <div id="hub-completion-bar" class="h-full bg-gradient-to-r from-emerald-500 via-cyan-400 to-amber-400 transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- 4 Unlockable Lab Badges -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 lg:w-[54%]">
+            <div id="badge-diagram" class="p-3 rounded-2xl border border-slate-700/80 bg-slate-900/60 text-center transition">
+              <div class="text-2xl mb-1 opacity-40" id="badge-diagram-icon">🧩</div>
+              <div class="text-xs font-extrabold text-slate-400" id="badge-diagram-title">Diagram Architect</div>
+              <div class="text-[10px] text-slate-500 mt-0.5" id="badge-diagram-sub">Score 12/12</div>
+            </div>
+            <div id="badge-relay" class="p-3 rounded-2xl border border-slate-700/80 bg-slate-900/60 text-center transition">
+              <div class="text-2xl mb-1 opacity-40" id="badge-relay-icon">⚡</div>
+              <div class="text-xs font-extrabold text-slate-400" id="badge-relay-title">Electron Sprinter</div>
+              <div class="text-[10px] text-slate-500 mt-0.5" id="badge-relay-sub">Master Relay</div>
+            </div>
+            <div id="badge-sorter" class="p-3 rounded-2xl border border-slate-700/80 bg-slate-900/60 text-center transition">
+              <div class="text-2xl mb-1 opacity-40" id="badge-sorter-icon">🧪</div>
+              <div class="text-xs font-extrabold text-slate-400" id="badge-sorter-title">Lab Sorter</div>
+              <div class="text-[10px] text-slate-500 mt-0.5" id="badge-sorter-sub">Score 9+/10</div>
+            </div>
+            <div id="badge-blitz" class="p-3 rounded-2xl border border-slate-700/80 bg-slate-900/60 text-center transition">
+              <div class="text-2xl mb-1 opacity-40" id="badge-blitz-icon">🏆</div>
+              <div class="text-xs font-extrabold text-slate-400" id="badge-blitz-title">Boss Master</div>
+              <div class="text-[10px] text-slate-500 mt-0.5" id="badge-blitz-sub">Defeat Boss</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Interactive Mode Cards (2x2 Grid) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Card 1: Diagram Labeler -->
+        <div class="glass-card rounded-3xl p-6 flex flex-col justify-between hover:border-emerald-400/60 transition shadow-xl">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-2xl">🧩</div>
+              <span id="status-diagram" class="px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-xs font-bold">Best: Not Started</span>
+            </div>
+            <h2 class="text-xl font-extrabold text-white">1. Diagram Labeler (Drag &amp; Drop)</h2>
+            <p class="text-slate-300 text-sm mt-2 leading-relaxed">
+              Drag all 12 terms onto the Thylakoid Membrane diagram. Submit unlocks only when all 12 labels are placed!
+            </p>
+          </div>
+          <button onclick="switchMode('diagram')" class="mt-6 w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">
+            Play Mode →
+          </button>
+        </div>
+
+        <!-- Card 2: Electron Relay -->
+        <div class="glass-card rounded-3xl p-6 flex flex-col justify-between hover:border-cyan-400/60 transition shadow-xl">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-12 h-12 rounded-2xl bg-cyan-500/20 border border-cyan-400/30 flex items-center justify-center text-2xl">⚡</div>
+              <span id="status-relay" class="px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-xs font-bold">Best: Not Started</span>
+            </div>
+            <h2 class="text-xl font-extrabold text-white">2. Electron Relay</h2>
+            <p class="text-slate-300 text-sm mt-2 leading-relaxed">
+              Build the 9-step electron flow pathway from Water to NADPH, plus a 4-step Bonus Round on ATP synthesis &amp; chemiosmosis.
+            </p>
+          </div>
+          <button onclick="switchMode('relay')" class="mt-6 w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-sm transition">
+            Play Mode →
+          </button>
+        </div>
+
+        <!-- Card 3: Input / Output Sorter -->
+        <div class="glass-card rounded-3xl p-6 flex flex-col justify-between hover:border-amber-400/60 transition shadow-xl">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-2xl">🧪</div>
+              <span id="status-sorter" class="px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-xs font-bold">Best: Not Started</span>
+            </div>
+            <h2 class="text-xl font-extrabold text-white">3. Input / Output Sorter</h2>
+            <p class="text-slate-300 text-sm mt-2 leading-relaxed">
+              Rapid-fire sorting (timed or untimed) of Light Reaction Inputs, Outputs, and Calvin Cycle Traps like CO₂ and Glucose.
+            </p>
+          </div>
+          <button onclick="switchMode('sorter')" class="mt-6 w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm transition">
+            Play Mode →
+          </button>
+        </div>
+
+        <!-- Card 4: Test-Day Boss Blitz -->
+        <div class="glass-card rounded-3xl p-6 flex flex-col justify-between hover:border-purple-400/60 transition shadow-xl">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-12 h-12 rounded-2xl bg-purple-500/20 border border-purple-400/30 flex items-center justify-center text-2xl">🏆</div>
+              <span id="status-blitz" class="px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-xs font-bold">Best: Not Started</span>
+            </div>
+            <h2 class="text-xl font-extrabold text-white">4. Test-Day Boss Blitz</h2>
+            <p class="text-slate-300 text-sm mt-2 leading-relaxed">
+              22 exam-style multiple-choice questions with a Boss HP bar covering vocabulary, oxygen origin, photolysis, and chemiosmosis.
+            </p>
+          </div>
+          <button onclick="switchMode('blitz')" class="mt-6 w-full py-3 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-extrabold text-sm transition">
+            Play Mode →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 1: DIAGRAM LABELER (DRAG & DROP + LOCKED SUBMIT) ==================== -->
+    <section id="view-diagram" class="hidden space-y-4 animate-pop">
+      <!-- Bright, clean textbook card for maximum diagram clarity -->
+      <div class="bg-[#f8fafc] text-slate-900 rounded-3xl border-2 border-emerald-400/40 shadow-2xl p-4 sm:p-6">
+        <!-- Header Bar -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">MODE 1</span>
+              <h2 class="text-lg sm:text-2xl font-extrabold text-slate-900">Light Reactions Diagram Labeler</h2>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+              Drag each term from the Word Bank onto its numbered spot (1–12). Drag placed labels to swap spots, drag back to the Word Bank, or click <strong>×</strong> to remove.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-hint-toggle" onclick="toggleDiagramHints()" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-300 transition">
+              💡 Hints: OFF
+            </button>
+            <button onclick="diagramReset()" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-300 transition">
+              ↺ Reset Diagram
+            </button>
+          </div>
+        </div>
+
+        <!-- Grading Feedback Banner -->
+        <div id="diagram-feedback" class="hidden mt-4 p-4 rounded-2xl border text-sm font-semibold flex flex-col sm:flex-row sm:items-center justify-between gap-3"></div>
+
+        <!-- Diagram + Word Bank Grid -->
+        <div class="mt-4 grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+          <!-- Left: Scalable 1000x600 SVG + Percentage Drop Zones -->
+          <div class="xl:col-span-9">
+            <div id="diagram-wrapper" class="diagram-stage border-2 border-slate-300 shadow-inner">
+              <svg viewBox="0 0 1000 600" class="w-full h-full block select-none pointer-events-none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <pattern id="bilayerPattern" x="0" y="0" width="14" height="14" patternUnits="userSpaceOnUse">
+                    <rect width="14" height="14" fill="#f3ebd3" />
+                    <circle cx="3.5" cy="3.5" r="1.5" fill="#b8a57d" />
+                    <circle cx="10.5" cy="10.5" r="1.5" fill="#b8a57d" />
+                  </pattern>
+                  <marker id="arrowDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155" />
+                  </marker>
+                  <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+                  </marker>
+                  <marker id="arrowOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#ea580c" />
+                  </marker>
+                </defs>
+
+                <!-- Top Region: Stroma -->
+                <rect x="0" y="0" width="1000" height="210" fill="#f8fafc" />
+                <!-- Lower Space: Thylakoid Space / Lumen -->
+                <rect x="0" y="300" width="1000" height="175" fill="#fefce8" opacity="0.6" />
+
+                <!-- Middle Horizontal Lipid Bilayer Membrane -->
+                <rect x="18" y="210" width="964" height="90" fill="url(#bilayerPattern)" stroke="#64748b" stroke-width="2" rx="4" />
+                <!-- Bottom Membrane Edge -->
+                <rect x="18" y="475" width="964" height="22" fill="url(#bilayerPattern)" stroke="#64748b" stroke-width="2" rx="3" />
+
+                <!-- #1: Jagged Yellow Light Arrow hitting PSII -->
+                <polyline points="168,48 190,74 172,96 194,124 178,146 202,178" fill="none" stroke="#eab308" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrowAmber)" />
+
+                <!-- Second Jagged Yellow Light Arrow hitting PSI -->
+                <polyline points="492,48 514,74 496,96 518,124 502,146 526,178" fill="none" stroke="#eab308" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrowAmber)" />
+
+                <!-- #2: Photosystem II (Left Blue Oval) -->
+                <ellipse cx="225" cy="255" rx="52" ry="80" fill="#bae6fd" stroke="#0284c7" stroke-width="3.5" />
+
+                <!-- #5: Electron Transport Chain (Green Dashed Oval) -->
+                <ellipse cx="385" cy="255" rx="40" ry="64" fill="#bbf7d0" stroke="#059669" stroke-width="3.5" stroke-dasharray="8 5" />
+
+                <!-- #6: Photosystem I (Right Blue Oval) -->
+                <ellipse cx="550" cy="255" rx="52" ry="80" fill="#bae6fd" stroke="#0284c7" stroke-width="3.5" />
+
+                <!-- Dashed e- arrows: PSII -> ETC -> PSI -> NADP+ Reductase -->
+                <line x1="280" y1="235" x2="338" y2="235" stroke="#334155" stroke-width="2.5" class="electron-dash" marker-end="url(#arrowDark)" />
+                <text x="309" y="200" text-anchor="middle" font-size="18" font-weight="800" fill="#334155">e⁻</text>
+
+                <line x1="428" y1="235" x2="491" y2="235" stroke="#334155" stroke-width="2.5" class="electron-dash" marker-end="url(#arrowDark)" />
+                <text x="460" y="200" text-anchor="middle" font-size="18" font-weight="800" fill="#334155">e⁻</text>
+
+                <!-- Small Green Dashed Enzyme (NADP+ Reductase) -->
+                <ellipse cx="675" cy="195" rx="33" ry="23" fill="#bbf7d0" stroke="#059669" stroke-width="3" stroke-dasharray="6 4" />
+                <line x1="600" y1="212" x2="638" y2="200" stroke="#334155" stroke-width="2.5" class="electron-dash" marker-end="url(#arrowDark)" />
+
+                <!-- NADP+ input & #7 NADPH white oval output -->
+                <text x="588" y="114" text-anchor="middle" font-size="17" font-weight="800" fill="#1e293b">NADP⁺</text>
+                <line x1="615" y1="120" x2="653" y2="170" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowDark)" />
+                <line x1="695" y1="173" x2="728" y2="128" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowDark)" />
+                <ellipse cx="745" cy="108" rx="34" ry="19" fill="#ffffff" stroke="#1e293b" stroke-width="2.5" />
+
+                <!-- #3: Water (H2O) 3-circle molecule entering PSII -->
+                <g transform="translate(182, 405)">
+                  <circle cx="0" cy="4" r="11" fill="#ffffff" stroke="#1e293b" stroke-width="2.2" />
+                  <circle cx="-13" cy="-8" r="6.5" fill="#ffffff" stroke="#1e293b" stroke-width="2" />
+                  <circle cx="13" cy="-8" r="6.5" fill="#ffffff" stroke="#1e293b" stroke-width="2" />
+                </g>
+                <line x1="194" y1="386" x2="210" y2="345" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowDark)" />
+
+                <!-- #4: Oxygen (O2) 2-circle molecule exiting PSII -->
+                <line x1="246" y1="344" x2="268" y2="390" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowDark)" />
+                <g transform="translate(278, 412)">
+                  <circle cx="-9" cy="0" r="10.5" fill="#ffffff" stroke="#1e293b" stroke-width="2.2" />
+                  <circle cx="11" cy="0" r="10.5" fill="#ffffff" stroke="#1e293b" stroke-width="2.2" />
+                </g>
+
+                <!-- #10: Yellow (+) Hydrogen Ions in Thylakoid Space -->
+                <g fill="#fef08a" stroke="#d97706" stroke-width="2">
+                  <circle cx="332" cy="422" r="12" />
+                  <circle cx="622" cy="415" r="12" />
+                  <circle cx="725" cy="424" r="12" />
+                  <circle cx="786" cy="398" r="12" />
+                </g>
+                <g fill="#92400e" font-size="16" font-weight="800" text-anchor="middle">
+                  <text x="332" y="428">+</text>
+                  <text x="622" y="421">+</text>
+                  <text x="725" y="430">+</text>
+                  <text x="786" y="404">+</text>
+                </g>
+
+                <!-- #8: ATP Synthase (Orange/Peach Complex) -->
+                <rect x="802" y="214" width="66" height="82" rx="12" fill="#fed7aa" stroke="#c2410c" stroke-width="3" />
+                <rect x="826" y="158" width="18" height="58" fill="#fed7aa" stroke="#c2410c" stroke-width="3" />
+                <circle cx="835" cy="126" r="35" fill="#fed7aa" stroke="#c2410c" stroke-width="3" />
+                <!-- Upward orange H+ arrow -->
+                <line x1="835" y1="432" x2="835" y2="318" stroke="#ea580c" stroke-width="4.2" marker-end="url(#arrowOrange)" />
+
+                <!-- ADP + Pi input & #9 ATP white circle output -->
+                <text x="752" y="192" text-anchor="middle" font-size="16" font-weight="800" fill="#1e293b">ADP + Pᵢ</text>
+                <line x1="780" y1="173" x2="800" y2="152" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowDark)" />
+                <line x1="870" y1="115" x2="896" y2="106" stroke="#334155" stroke-width="2.2" marker-end="url(#arrowDark)" />
+                <circle cx="922" cy="100" r="19" fill="#ffffff" stroke="#1e293b" stroke-width="2.5" />
+
+                <!-- Callout Pointer Lines to the 12 Drop Zones -->
+                <g stroke="#334155" stroke-width="1.8" stroke-linecap="round">
+                  <line x1="145" y1="85"  x2="178" y2="102" />
+                  <line x1="145" y1="255" x2="171" y2="255" />
+                  <line x1="145" y1="415" x2="167" y2="410" />
+                  <line x1="255" y1="526" x2="275" y2="425" />
+                  <line x1="385" y1="362" x2="385" y2="321" />
+                  <line x1="550" y1="362" x2="550" y2="337" />
+                  <line x1="745" y1="64"  x2="745" y2="88"  />
+                  <line x1="870" y1="255" x2="895" y2="255" />
+                  <line x1="922" y1="64"  x2="922" y2="80"  />
+                  <line x1="725" y1="526" x2="725" y2="438" />
+                  <line x1="485" y1="526" x2="485" y2="442" />
+                  <line x1="395" y1="64"  x2="395" y2="132" />
+                </g>
+              </svg>
+
+              <!-- Percentage-Positioned Drop Zones -->
+              <div id="drop-zones-layer" class="absolute inset-0"></div>
+            </div>
+          </div>
+
+          <!-- Right Sidebar: Shuffled Word Bank + Locked Submit Panel -->
+          <div class="xl:col-span-3 flex flex-col gap-4">
+            <div id="word-bank-tray" class="bg-white rounded-2xl border-2 border-slate-200 p-4 transition">
+              <div class="flex items-center justify-between mb-1.5">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Word Bank</h3>
+                <span class="text-[11px] font-bold text-emerald-700">Drag onto diagram</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mb-3">Each term is used once. Drop here to remove a placed label.</p>
+              <div id="word-bank-list" class="flex flex-wrap xl:flex-col gap-2"></div>
+            </div>
+
+            <!-- Strict Locked Submit Card -->
+            <div class="bg-emerald-50 rounded-2xl border-2 border-emerald-200 p-4 space-y-3">
+              <div>
+                <div class="flex items-center justify-between text-xs font-extrabold text-emerald-950 mb-1.5">
+                  <span id="placed-status-text">Placed: 0 / 12</span>
+                  <span id="placed-pct" class="text-emerald-700">0%</span>
+                </div>
+                <div class="w-full h-2.5 bg-white rounded-full overflow-hidden border border-emerald-200">
+                  <div id="placed-progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <p id="submit-helper-text" class="text-[11px] font-semibold text-slate-600 mt-1.5">
+                  Place all 12 labels to unlock Submit.
+                </p>
+              </div>
+
+              <!-- Wrapper catches clicks even when button is disabled -->
+              <div id="submit-btn-wrapper" onclick="handleSubmitWrapperClick()" class="w-full">
+                <button id="btn-submit-diagram" onclick="submitDiagram()" disabled
+                  class="w-full py-3 px-4 rounded-xl font-extrabold text-sm transition flex items-center justify-center gap-2 bg-slate-200 text-slate-500 cursor-not-allowed">
+                  <span>🔒</span> <span>Submit Diagram (0/12)</span>
+                </button>
+              </div>
+
+              <!-- Post-Submit Actions -->
+              <div id="post-submit-actions" class="hidden space-y-2 pt-1">
+                <button id="btn-fix-missed" onclick="fixMissedLabels()" class="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow transition">
+                  🔧 Fix Missed Labels
+                </button>
+                <button id="btn-reveal-key" onclick="revealAnswerKey()" class="w-full py-2 px-3 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold transition">
+                  🔑 Reveal Answer Key
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: ELECTRON RELAY ==================== -->
+    <section id="view-relay" class="hidden space-y-5 animate-pop">
+      <div class="glass-card rounded-3xl p-5 sm:p-6 shadow-2xl">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 text-xs font-extrabold">MODE 2</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-1">Electron Relay (Sequence Builder)</h2>
+            <p class="text-xs sm:text-sm text-slate-300">
+              Click cards in order to build the full pathway. Click any placed step to remove it. Place all steps to unlock Submit!
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="loadRelayChallenge('A')" id="btn-relay-A" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition">⚡ Electron Flow (9)</button>
+            <button onclick="loadRelayChallenge('B')" id="btn-relay-B" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition">🔋 ATP Formation Bonus (4)</button>
+          </div>
+        </div>
+
+        <div id="relay-feedback" class="hidden mb-4 p-3.5 rounded-xl text-sm font-semibold border"></div>
+
+        <!-- Ordered Pathway Chain -->
+        <div class="mb-5">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Your Pathway Chain</span>
+            <span id="relay-progress" class="text-xs font-extrabold text-emerald-400">0 / 9 placed</span>
+          </div>
+          <div id="relay-chain" class="min-h-[104px] p-4 rounded-2xl bg-[#070e0c] border-2 border-emerald-500/40 flex flex-wrap items-center gap-2"></div>
+        </div>
+
+        <!-- Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5 p-3.5 rounded-2xl bg-slate-900/60 border border-slate-700/70">
+          <button onclick="resetCurrentRelay()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 transition">↺ Clear &amp; Reshuffle</button>
+          <div onclick="handleRelaySubmitWrapper()">
+            <button id="btn-submit-relay" onclick="submitRelay()" disabled class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition bg-slate-800 text-slate-500 cursor-not-allowed">
+              🔒 Submit Pathway
+            </button>
+          </div>
+        </div>
+
+        <!-- Shuffled Step Pool -->
+        <div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2">Available Step Cards</div>
+          <div id="relay-pool" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: INPUT / OUTPUT SORTER ==================== -->
+    <section id="view-sorter" class="hidden space-y-5 animate-pop">
+      <div class="glass-card rounded-3xl p-5 sm:p-6 max-w-4xl mx-auto shadow-2xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-emerald-500/20">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-extrabold">MODE 3</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-1">Input / Output Lab Sorter</h2>
+            <p class="text-xs sm:text-sm text-slate-300">Classify each item as a Light Reaction Input, Output, or Trap! (Keys: 1, 2, 3)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-sorter-timer-toggle" onclick="toggleSorterTimerMode()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold transition">
+              ⏱️ Timed: OFF
+            </button>
+            <div id="sorter-timer-pill" class="hidden px-3 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-300 text-xs font-extrabold">
+              ⏳ <span id="sorter-time-left">45</span>s
+            </div>
+            <div class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-300 text-xs font-extrabold">🔥 Streak: <span id="sorter-streak">0</span></div>
+            <div class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-extrabold">Score: <span id="sorter-score">0</span>/10</div>
+          </div>
+        </div>
+
+        <div id="sorter-stage" class="text-center py-4">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Card <span id="sorter-card-num">1</span> of 10</div>
+          <div class="max-w-md mx-auto p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-emerald-950/90 to-cyan-950/80 border-2 border-emerald-400/40 shadow-lg mb-6">
+            <div id="sorter-card-icon" class="text-5xl mb-3">💧</div>
+            <div id="sorter-card-title" class="text-2xl sm:text-3xl font-extrabold text-white">Water (H₂O)</div>
+            <div class="text-xs text-emerald-300/80 mt-1.5">Where does this belong in the Light Reactions?</div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
+            <button onclick="sortAnswer('input')" class="p-4 rounded-2xl bg-cyan-500/15 hover:bg-cyan-500/25 border-2 border-cyan-400/50 text-white font-bold transition active:scale-95">
+              <div class="text-xs uppercase text-cyan-300 mb-1">Press [1]</div>
+              <div class="text-lg font-extrabold">⬇️ INPUT</div>
+              <div class="text-xs text-slate-300">Light Reaction Input</div>
+            </button>
+            <button onclick="sortAnswer('output')" class="p-4 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border-2 border-emerald-400/50 text-white font-bold transition active:scale-95">
+              <div class="text-xs uppercase text-emerald-300 mb-1">Press [2]</div>
+              <div class="text-lg font-extrabold">⬆️ OUTPUT</div>
+              <div class="text-xs text-slate-300">Light Reaction Output</div>
+            </button>
+            <button onclick="sortAnswer('trap')" class="p-4 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border-2 border-rose-400/50 text-white font-bold transition active:scale-95">
+              <div class="text-xs uppercase text-rose-300 mb-1">Press [3]</div>
+              <div class="text-lg font-extrabold">🚫 TRAP!</div>
+              <div class="text-xs text-slate-300">NOT Light Reactions</div>
+            </button>
+          </div>
+        </div>
+
+        <div id="sorter-feedback" class="hidden mt-4 p-4 rounded-2xl border text-sm font-semibold"></div>
+
+        <div id="sorter-complete" class="hidden text-center py-6 space-y-4">
+          <div class="text-5xl">🧪✨</div>
+          <h3 class="text-2xl font-extrabold text-white">Lab Sort Complete!</h3>
+          <p id="sorter-final-msg" class="text-slate-300 text-sm sm:text-base"></p>
+          <button onclick="initSorter()" class="px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold shadow transition">Play Again</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: TEST-DAY BOSS BLITZ (22 QUESTIONS + BOSS HP) ==================== -->
+    <section id="view-blitz" class="hidden space-y-5 animate-pop">
+      <div class="glass-card rounded-3xl p-5 sm:p-6 max-w-4xl mx-auto shadow-2xl">
+        <!-- Setup -->
+        <div id="blitz-setup" class="text-center py-6 space-y-5">
+          <div class="text-5xl">👾🏆</div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white">Test-Day Boss Blitz</h2>
+          <p class="text-slate-300 max-w-xl mx-auto text-sm sm:text-base">
+            Battle the Light Reactions Exam Boss! Answer 22 high-yield multiple-choice questions from Study Guide 1 to drain the Boss HP bar to 0%.
+          </p>
+          <div class="flex flex-wrap justify-center gap-3 pt-2">
+            <button onclick="startBlitz(10)" class="px-6 py-3 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-extrabold shadow transition">⚡ Quick Skirmish (10 Qs)</button>
+            <button onclick="startBlitz(22)" class="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold shadow transition">🔥 Full Boss Run (All 22 Qs)</button>
+          </div>
+        </div>
+
+        <!-- Active Battle -->
+        <div id="blitz-active" class="hidden space-y-5">
+          <!-- Boss HP Bar -->
+          <div class="p-4 rounded-2xl bg-slate-900/80 border border-rose-500/30">
+            <div class="flex items-center justify-between text-xs font-extrabold mb-1.5">
+              <span class="text-rose-400">👾 EXAM BOSS HP</span>
+              <span class="text-rose-300"><span id="boss-hp-pct">100</span>%</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden">
+              <div id="boss-hp-bar" class="h-full bg-gradient-to-r from-rose-600 via-rose-500 to-amber-500 transition-all duration-300" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700/70">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Question <span id="blitz-q-num">1</span> of <span id="blitz-q-total">22</span></span>
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-extrabold">🔥 Streak: <span id="blitz-combo">0</span></span>
+              <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-extrabold">Hits: <span id="blitz-score">0</span></span>
+            </div>
+          </div>
+
+          <div id="blitz-tag" class="inline-block px-2.5 py-1 rounded-md bg-purple-500/25 text-purple-200 text-xs font-extrabold">VOCABULARY</div>
+          <h3 id="blitz-question" class="text-lg sm:text-xl font-extrabold text-white leading-snug"></h3>
+          <div id="blitz-options" class="grid grid-cols-1 gap-2.5"></div>
+          <div id="blitz-feedback" class="hidden p-4 rounded-2xl border text-sm font-semibold"></div>
+          <div class="flex justify-end">
+            <button id="blitz-next-btn" onclick="nextBlitzQuestion()" class="hidden px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-extrabold transition">Next Question →</button>
+          </div>
+        </div>
+
+        <!-- Results -->
+        <div id="blitz-results" class="hidden space-y-5">
+          <div class="text-center py-4">
+            <div class="text-5xl mb-2" id="blitz-result-emoji">🏆</div>
+            <h3 class="text-2xl font-extrabold text-white" id="blitz-result-title">Boss Defeated!</h3>
+            <p class="text-slate-300 mt-1" id="blitz-result-summary"></p>
+          </div>
+
+          <div id="blitz-missed-section" class="hidden space-y-3">
+            <h4 class="text-sm font-extrabold uppercase tracking-wider text-rose-400">📌 Missed Questions Review</h4>
+            <div id="blitz-missed-list" class="space-y-2.5"></div>
+          </div>
+
+          <div class="flex flex-wrap justify-center gap-3 pt-3">
+            <button onclick="startBlitz(10)" class="px-5 py-2.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-white text-sm font-extrabold shadow">Play 10 Questions</button>
+            <button onclick="startBlitz(22)" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-extrabold shadow">Play All 22</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== QUICK CHEAT SHEET MODAL ==================== -->
+  <div id="cheat-sheet-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#0f1d18] text-slate-100 border border-emerald-500/30 rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 shadow-2xl animate-pop">
+      <div class="flex items-center justify-between pb-3 border-b border-emerald-500/20 mb-4">
+        <div>
+          <h3 class="text-xl font-extrabold text-emerald-300">📖 Light Reactions Quick Cheat Sheet</h3>
+          <p class="text-xs text-slate-400">Study Guide 1 • Thylakoid Membrane Reference</p>
+        </div>
+        <button onclick="closeCheatSheet()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center font-bold text-slate-300">✕</button>
+      </div>
+
+      <div class="space-y-4 text-sm">
+        <!-- Photolysis & Oxygen -->
+        <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-400/30">
+          <div class="font-extrabold text-amber-300 mb-1">☀️ Photolysis &amp; Key Oxygen Facts</div>
+          <div class="font-mono text-base font-bold text-white">H₂O → 2H⁺ + 2e⁻ + ½O₂</div>
+          <p class="text-xs text-amber-200/90 mt-1.5"><strong>Test Trap:</strong> Oxygen (O₂) is produced ONLY in the Light Reactions and comes from <strong>Water (H₂O)</strong>, NOT from CO₂ or the Calvin Cycle!</p>
+        </div>
+
+        <!-- Inputs vs Outputs -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-400/30">
+            <div class="font-extrabold text-cyan-300 mb-1">⬇️ Inputs</div>
+            <ul class="list-disc list-inside text-slate-200 space-y-0.5 text-xs sm:text-sm">
+              <li>Light energy</li>
+              <li>Water (H₂O)</li>
+              <li>ADP + Pᵢ (inorganic phosphate)</li>
+              <li>NADP⁺</li>
+            </ul>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-400/30">
+            <div class="font-extrabold text-emerald-300 mb-1">⬆️ Outputs</div>
+            <ul class="list-disc list-inside text-slate-200 space-y-0.5 text-xs sm:text-sm">
+              <li>Oxygen (O₂) — released</li>
+              <li>ATP — energy for Calvin Cycle</li>
+              <li>NADPH — high-energy e⁻ for Calvin Cycle</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Chloroplast Locations -->
+        <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-700">
+          <div class="font-extrabold text-white mb-1.5">🔬 Chloroplast Locations</div>
+          <ul class="space-y-1 text-xs text-slate-300">
+            <li><strong class="text-emerald-300">Thylakoid:</strong> Flattened membrane sac where light reactions occur.</li>
+            <li><strong class="text-emerald-300">Granum (Grana):</strong> Stack of thylakoids ("little pancakes").</li>
+            <li><strong class="text-emerald-300">Thylakoid Membrane:</strong> Holds PSII, ETC, PSI, and ATP synthase.</li>
+            <li><strong class="text-emerald-300">Thylakoid Lumen (Space):</strong> Internal space where H⁺ ions accumulate.</li>
+            <li><strong class="text-emerald-300">Stroma:</strong> Fluid outside thylakoids where ATP &amp; NADPH are released.</li>
+          </ul>
+        </div>
+
+        <!-- Sequence -->
+        <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-700">
+          <div class="font-extrabold text-cyan-300 mb-1">⚡ 9-Step Electron Flow Sequence</div>
+          <p class="font-semibold text-white text-xs sm:text-sm leading-relaxed">
+            Water → PSII → Plastoquinone (PQ) → Cytochrome b₆f → Plastocyanin (PC) → PSI → Ferredoxin (Fd) → NADP⁺ Reductase → NADPH
+          </p>
+          <div class="font-extrabold text-amber-300 mt-2.5 mb-1">🔋 ATP Formation</div>
+          <p class="font-semibold text-slate-200 text-xs sm:text-sm">
+            H⁺ accumulates in lumen → Proton Gradient → ATP Synthase (Chemiosmosis) → ADP + Pᵢ → ATP (Photophosphorylation)
+          </p>
+        </div>
+
+        <!-- Must-Know Q&A -->
+        <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-700">
+          <div class="font-extrabold text-purple-300 mb-1.5">🎯 Must-Know Test Q&amp;A</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-300">
+            <div>• Electrons come from: <strong class="text-white">Water</strong></div>
+            <div>• Splits water: <strong class="text-white">Photolysis</strong></div>
+            <div>• First photosystem: <strong class="text-white">PSII</strong></div>
+            <div>• Second photosystem: <strong class="text-white">PSI</strong></div>
+            <div>• Gas released: <strong class="text-white">Oxygen (O₂)</strong></div>
+            <div>• Powers ATP synthase: <strong class="text-white">H⁺ Proton Flow</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-5 text-right">
+        <button onclick="closeCheatSheet()" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-extrabold">Back to Lab</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // GLOBAL STATE, MASTERY HUB & NAVIGATION
+    // =========================================================================
+    const state = {
+      xp: 0,
+      currentMode: 'home',
+      badges: {
+        diagram: false,
+        relay: false,
+        sorter: false,
+        blitz: false
+      },
+      bestScores: {
+        diagram: null,
+        relay: null,
+        sorter: null,
+        blitz: null
+      }
+    };
+
+    function addXP(amount, reason = '') {
+      state.xp += amount;
+      updateMasteryUI();
+      if (reason) showToast(`+${amount} XP • ${reason}`, 'success');
+    }
+
+    function unlockBadge(key, label) {
+      if (!state.badges[key]) {
+        state.badges[key] = true;
+        updateMasteryUI();
+        showToast(`🏅 Badge Unlocked: ${label}!`, 'success');
+      }
+    }
+
+    function updateMasteryUI() {
+      document.getElementById('nav-xp-count').textContent = state.xp;
+      document.getElementById('hub-xp').textContent = state.xp;
+
+      let rank = 'Chloroplast Novice';
+      if (state.xp >= 450) rank = 'Thylakoid Legend';
+      else if (state.xp >= 300) rank = 'Photon Master';
+      else if (state.xp >= 150) rank = 'Electron Tracker';
+      else if (state.xp >= 50) rank = 'Lab Apprentice';
+      document.getElementById('hub-rank').textContent = rank;
+
+      const unlockedCount = Object.values(state.badges).filter(Boolean).length;
+      const pct = Math.round((unlockedCount / 4) * 100);
+      document.getElementById('hub-completion-pct').textContent = pct;
+      document.getElementById('hub-completion-bar').style.width = `${pct}%`;
+
+      // Update badge visuals
+      ['diagram', 'relay', 'sorter', 'blitz'].forEach(k => {
+        const card = document.getElementById(`badge-${k}`);
+        const icon = document.getElementById(`badge-${k}-icon`);
+        const title = document.getElementById(`badge-${k}-title`);
+        const sub = document.getElementById(`badge-${k}-sub`);
+        if (state.badges[k]) {
+          card.className = 'p-3 rounded-2xl border border-amber-400/60 bg-amber-500/15 text-center shadow-lg shadow-amber-500/10 transition';
+          icon.className = 'text-2xl mb-1 opacity-100';
+          title.className = 'text-xs font-extrabold text-amber-300';
+          sub.textContent = 'UNLOCKED ✓';
+          sub.className = 'text-[10px] font-bold text-emerald-300 mt-0.5';
+        }
+      });
+
+      // Update Mode Card Status Pills
+      if (state.bestScores.diagram !== null) {
+        document.getElementById('status-diagram').textContent = `Best: ${state.bestScores.diagram}/12`;
+      }
+      if (state.bestScores.relay !== null) {
+        document.getElementById('status-relay').textContent = `Best: ${state.bestScores.relay}`;
+      }
+      if (state.bestScores.sorter !== null) {
+        document.getElementById('status-sorter').textContent = `Best: ${state.bestScores.sorter}/10`;
+      }
+      if (state.bestScores.blitz !== null) {
+        document.getElementById('status-blitz').textContent = `Best: ${state.bestScores.blitz}%`;
+      }
+    }
+
+    let toastTimer;
+    function showToast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-2xl border font-bold text-sm animate-pop ';
+      if (type === 'success') el.className += 'bg-emerald-900 text-emerald-50 border-emerald-400';
+      else if (type === 'warn') el.className += 'bg-amber-400 text-slate-950 border-amber-200';
+      else if (type === 'error') el.className += 'bg-rose-900 text-rose-50 border-rose-400';
+      else el.className += 'bg-slate-900 text-white border-slate-600';
+
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function switchMode(mode) {
+      state.currentMode = mode;
+      ['home', 'diagram', 'relay', 'sorter', 'blitz'].forEach(m => {
+        document.getElementById(`view-${m}`).classList.toggle('hidden', m !== mode);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === mode;
+        btn.className = active
+          ? 'nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-500 text-slate-950 shadow-sm transition'
+          : 'nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:bg-white/10 hover:text-white transition';
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openCheatSheet() { document.getElementById('cheat-sheet-modal').classList.remove('hidden'); }
+    function closeCheatSheet() { document.getElementById('cheat-sheet-modal').classList.add('hidden'); }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // =========================================================================
+    // MODE 1: POINTER-EVENT DRAG-AND-DROP DIAGRAM LABELER + LOCKED SUBMIT
+    // =========================================================================
+    const DIAGRAM_SLOTS = [
+      { id: 1,  left: 8.2,  top: 14.2, answer: 'Light',                    hint: 'Yellow lightning-bolt energy hitting PSII' },
+      { id: 2,  left: 8.2,  top: 42.5, answer: 'Photosystem II',           hint: 'First blue complex in the membrane' },
+      { id: 3,  left: 8.2,  top: 69.2, answer: 'Water (H₂O)',              hint: '3-circle molecule split via photolysis' },
+      { id: 4,  left: 24.5, top: 91.5, answer: 'Oxygen (O₂)',              hint: '2-circle gas released when water splits' },
+      { id: 5,  left: 38.5, top: 64.2, answer: 'Electron transport chain', hint: 'Green dashed oval between PSII and PSI' },
+      { id: 6,  left: 55.0, top: 64.2, answer: 'Photosystem I',            hint: 'Second blue complex that re-energizes e⁻' },
+      { id: 7,  left: 74.5, top: 7.0,  answer: 'NADPH',                    hint: 'High-energy e⁻ carrier made from NADP⁺' },
+      { id: 8,  left: 92.2, top: 42.5, answer: 'ATP synthase',             hint: 'Orange turbine enzyme powered by H⁺' },
+      { id: 9,  left: 92.2, top: 7.0,  answer: 'ATP',                      hint: 'Energy currency made from ADP + Pᵢ' },
+      { id: 10, left: 72.5, top: 91.5, answer: 'Hydrogen ions (H⁺)',       hint: 'Yellow "+" protons inside the lumen' },
+      { id: 11, left: 48.5, top: 91.5, answer: 'Thylakoid space',          hint: 'Internal lumen between membranes' },
+      { id: 12, left: 39.5, top: 7.0,  answer: 'Stroma',                   hint: 'Fluid region surrounding the thylakoids' }
+    ];
+
+    const WORD_BANK_TERMS = DIAGRAM_SLOTS.map(s => s.answer);
+
+    let shuffledBank = [];
+    let diagramPlaced = {};
+    let diagramGraded = false;
+    let hasSubmittedOnce = false;
+    let hintsEnabled = false;
+
+    // Unified Pointer Drag State (Mouse + Trackpad + Touch)
+    let activeDrag = null; // { term, sourceSlotId }
+    let hoveredDropZone = null;
+    let hoveredWordTray = false;
+
+    function initDiagram() {
+      shuffledBank = shuffleArray(WORD_BANK_TERMS);
+      diagramPlaced = {};
+      diagramGraded = false;
+      renderDiagramAll();
+    }
+
+    function renderDiagramAll() {
+      renderDropZones();
+      renderWordBank();
+      updateSubmitLockUI();
+    }
+
+    function startPointerDrag(e, term, sourceSlotId) {
+      if (diagramGraded) return;
+      if (e.button !== undefined && e.button !== 0) return; // left-click / primary touch only
+      e.preventDefault();
+
+      activeDrag = { term, sourceSlotId };
+      const ghost = document.getElementById('drag-ghost');
+      ghost.textContent = term;
+      ghost.style.display = 'block';
+      ghost.style.left = `${e.clientX}px`;
+      ghost.style.top = `${e.clientY}px`;
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      if (!activeDrag) return;
+      e.preventDefault();
+
+      const ghost = document.getElementById('drag-ghost');
+      ghost.style.left = `${e.clientX}px`;
+      ghost.style.top = `${e.clientY}px`;
+
+      const els = document.elementsFromPoint(e.clientX, e.clientY);
+      const zone = els.find(el => el.classList && el.classList.contains('drop-zone'));
+      const tray = els.find(el => el.id === 'word-bank-tray');
+
+      if (hoveredDropZone && hoveredDropZone !== zone) {
+        hoveredDropZone.classList.remove('drag-over');
+      }
+      hoveredDropZone = zone || null;
+      if (hoveredDropZone) hoveredDropZone.classList.add('drag-over');
+
+      const trayEl = document.getElementById('word-bank-tray');
+      hoveredWordTray = Boolean(tray && activeDrag.sourceSlotId !== null);
+      trayEl.classList.toggle('drag-return-over', hoveredWordTray);
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (!activeDrag) return;
+      const ghost = document.getElementById('drag-ghost');
+      ghost.style.display = 'none';
+
+      if (hoveredDropZone) {
+        hoveredDropZone.classList.remove('drag-over');
+        const targetSlotId = Number(hoveredDropZone.dataset.slotId);
+        handleDropOnSlot(targetSlotId, activeDrag.term, activeDrag.sourceSlotId);
+      } else if (hoveredWordTray && activeDrag.sourceSlotId !== null) {
+        delete diagramPlaced[activeDrag.sourceSlotId];
+        renderDiagramAll();
+      }
+
+      document.getElementById('word-bank-tray').classList.remove('drag-return-over');
+      activeDrag = null;
+      hoveredDropZone = null;
+      hoveredWordTray = false;
+    });
+
+    function renderDropZones() {
+      const layer = document.getElementById('drop-zones-layer');
+      layer.innerHTML = '';
+
+      DIAGRAM_SLOTS.forEach(slot => {
+        const placedTerm = diagramPlaced[slot.id];
+        const zone = document.createElement('div');
+        zone.className = 'drop-zone';
+        zone.style.left = `${slot.left}%`;
+        zone.style.top = `${slot.top}%`;
+        zone.dataset.slotId = slot.id;
+        zone.tabIndex = 0;
+
+        if (placedTerm) {
+          if (diagramGraded) {
+            zone.classList.add(placedTerm === slot.answer ? 'graded-correct' : 'graded-wrong');
+          } else {
+            zone.classList.add('filled');
+          }
+        }
+
+        const numBadge = `<span class="slot-num-badge">${slot.id}</span>`;
+        let labelHtml = '';
+        if (placedTerm) {
+          const statusIcon = diagramGraded
+            ? (placedTerm === slot.answer ? '<span class="text-emerald-700 font-extrabold">✓</span>' : '<span class="text-rose-700 font-extrabold">✕</span>')
+            : `<button type="button" class="remove-chip-btn" title="Remove label" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation(); removePlacedLabel(${slot.id})">×</button>`;
+          labelHtml = `${numBadge}<span class="truncate max-w-[115px] sm:max-w-[135px]">${placedTerm}</span>${statusIcon}`;
+        } else {
+          labelHtml = `${numBadge}<span class="text-slate-400 font-semibold">Drop</span>`;
+        }
+
+        zone.innerHTML = `${labelHtml}<span class="hint-tooltip">${slot.hint}</span>`;
+
+        if (placedTerm && !diagramGraded) {
+          zone.addEventListener('pointerdown', (e) => {
+            if (e.target.classList.contains('remove-chip-btn')) return;
+            startPointerDrag(e, placedTerm, slot.id);
+          });
+        }
+
+        layer.appendChild(zone);
+      });
+    }
+
+    function renderWordBank() {
+      const container = document.getElementById('word-bank-list');
+      const usedTerms = new Set(Object.values(diagramPlaced));
+      container.innerHTML = '';
+
+      shuffledBank.forEach(term => {
+        const isUsed = usedTerms.has(term);
+        const chip = document.createElement('div');
+        chip.className = `word-chip px-3 py-2 rounded-xl border-2 text-xs font-bold flex items-center justify-between gap-2 ${
+          isUsed
+            ? 'used-chip'
+            : 'bg-slate-50 border-emerald-300 text-slate-800 hover:border-emerald-500 shadow-sm'
+        }`;
+        chip.innerHTML = `<span>${term}</span>${isUsed ? '<span class="text-[10px]">✓</span>' : '<span class="text-slate-400 text-[10px]">⋮⋮</span>'}`;
+
+        if (!isUsed && !diagramGraded) {
+          chip.addEventListener('pointerdown', (e) => startPointerDrag(e, term, null));
+        }
+
+        container.appendChild(chip);
+      });
+    }
+
+    function handleDropOnSlot(targetSlotId, term, sourceSlotId) {
+      if (diagramGraded) return;
+      const existingAtTarget = diagramPlaced[targetSlotId];
+
+      if (sourceSlotId !== null && sourceSlotId !== targetSlotId) {
+        if (existingAtTarget) diagramPlaced[sourceSlotId] = existingAtTarget;
+        else delete diagramPlaced[sourceSlotId];
+      } else {
+        for (const k in diagramPlaced) {
+          if (diagramPlaced[k] === term) delete diagramPlaced[k];
+        }
+      }
+
+      diagramPlaced[targetSlotId] = term;
+      renderDiagramAll();
+    }
+
+    function removePlacedLabel(slotId) {
+      if (diagramGraded) return;
+      delete diagramPlaced[slotId];
+      renderDiagramAll();
+    }
+
+    function updateSubmitLockUI() {
+      const count = Object.keys(diagramPlaced).length;
+      const pct = Math.round((count / 12) * 100);
+      document.getElementById('placed-status-text').textContent = `Placed: ${count} / 12`;
+      document.getElementById('placed-pct').textContent = `${pct}%`;
+      document.getElementById('placed-progress-bar').style.width = `${pct}%`;
+
+      const btn = document.getElementById('btn-submit-diagram');
+      const helper = document.getElementById('submit-helper-text');
+
+      if (diagramGraded) {
+        btn.disabled = true;
+        btn.className = 'w-full py-3 px-4 rounded-xl font-extrabold text-sm bg-slate-200 text-slate-500 cursor-not-allowed flex items-center justify-center gap-2';
+        btn.innerHTML = '<span>✓</span> <span>Diagram Submitted</span>';
+        helper.textContent = 'Review your score above, or click Fix Missed Labels / Reset.';
+      } else if (count === 12) {
+        btn.disabled = false;
+        btn.className = 'w-full py-3 px-4 rounded-xl font-extrabold text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg cursor-pointer animate-unlock flex items-center justify-center gap-2 transition';
+        btn.innerHTML = '<span>🚀</span> <span>Submit Diagram (12/12)</span>';
+        helper.textContent = 'All 12 labels placed! Ready to submit.';
+      } else {
+        btn.disabled = true;
+        btn.className = 'w-full py-3 px-4 rounded-xl font-extrabold text-sm bg-slate-200 text-slate-500 cursor-not-allowed flex items-center justify-center gap-2';
+        btn.innerHTML = `<span>🔒</span> <span>Submit Diagram (${count}/12)</span>`;
+        helper.textContent = `Place all 12 labels to unlock Submit (${12 - count} remaining).`;
+      }
+    }
+
+    function handleSubmitWrapperClick() {
+      const count = Object.keys(diagramPlaced).length;
+      if (!diagramGraded && count < 12) {
+        const missing = 12 - count;
+        const wrapper = document.getElementById('submit-btn-wrapper');
+        wrapper.classList.remove('animate-shake');
+        void wrapper.offsetWidth; // restart animation
+        wrapper.classList.add('animate-shake');
+        showToast(`🔒 Place all 12 labels on the diagram before submitting! ${missing} remaining.`, 'warn');
+      }
+    }
+
+    function submitDiagram() {
+      if (Object.keys(diagramPlaced).length < 12 || diagramGraded) return;
+      diagramGraded = true;
+      hasSubmittedOnce = true;
+
+      let correct = 0;
+      DIAGRAM_SLOTS.forEach(slot => {
+        if (diagramPlaced[slot.id] === slot.answer) correct++;
+      });
+
+      if (state.bestScores.diagram === null || correct > state.bestScores.diagram) {
+        state.bestScores.diagram = correct;
+        updateMasteryUI();
+      }
+
+      renderDiagramAll();
+
+      const fb = document.getElementById('diagram-feedback');
+      fb.classList.remove('hidden');
+      document.getElementById('post-submit-actions').classList.remove('hidden');
+      document.getElementById('btn-fix-missed').classList.toggle('hidden', correct === 12);
+
+      if (correct === 12) {
+        fb.className = 'mt-4 p-4 rounded-2xl border text-sm font-bold bg-emerald-50 border-emerald-400 text-emerald-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+        fb.innerHTML = `<span>🎉 Perfect 12 / 12! You mastered the Light Reactions Thylakoid Diagram!</span><span class="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs">+100 XP</span>`;
+        addXP(100, 'Diagram 12/12 Perfect!');
+        unlockBadge('diagram', 'Diagram Architect');
+      } else {
+        const xpGain = correct * 5;
+        fb.className = 'mt-4 p-4 rounded-2xl border text-sm font-semibold bg-amber-50 border-amber-300 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+        fb.innerHTML = `<span>Score: <strong>${correct} / 12</strong>. Green = Correct, Red = Missed. Click <strong>Fix Missed Labels</strong> to re-drag only the red ones!</span><span class="px-3 py-1 rounded-full bg-amber-500 text-white text-xs">+${xpGain} XP</span>`;
+        if (xpGain > 0) addXP(xpGain, `Diagram (${correct}/12)`);
+      }
+    }
+
+    function fixMissedLabels() {
+      DIAGRAM_SLOTS.forEach(slot => {
+        if (diagramPlaced[slot.id] !== slot.answer) delete diagramPlaced[slot.id];
+      });
+      diagramGraded = false;
+      document.getElementById('diagram-feedback').classList.add('hidden');
+      document.getElementById('post-submit-actions').classList.add('hidden');
+      renderDiagramAll();
+      showToast('Missed labels returned to Word Bank. Drag them to try again!', 'info');
+    }
+
+    function revealAnswerKey() {
+      if (!hasSubmittedOnce) return;
+      DIAGRAM_SLOTS.forEach(slot => { diagramPlaced[slot.id] = slot.answer; });
+      diagramGraded = true;
+      renderDiagramAll();
+      const fb = document.getElementById('diagram-feedback');
+      fb.classList.remove('hidden');
+      fb.className = 'mt-4 p-4 rounded-2xl border text-sm font-semibold bg-slate-100 border-slate-300 text-slate-800';
+      fb.textContent = '🔑 Answer Key revealed. Study all 12 positions, then click Reset Diagram to practice again!';
+      document.getElementById('btn-fix-missed').classList.add('hidden');
+    }
+
+    function diagramReset() {
+      shuffledBank = shuffleArray(WORD_BANK_TERMS);
+      diagramPlaced = {};
+      diagramGraded = false;
+      document.getElementById('diagram-feedback').classList.add('hidden');
+      document.getElementById('post-submit-actions').classList.add('hidden');
+      renderDiagramAll();
+    }
+
+    function toggleDiagramHints() {
+      hintsEnabled = !hintsEnabled;
+      document.getElementById('diagram-wrapper').classList.toggle('hints-enabled', hintsEnabled);
+      const btn = document.getElementById('btn-hint-toggle');
+      btn.textContent = hintsEnabled ? '💡 Hints: ON (Hover slots)' : '💡 Hints: OFF';
+      btn.className = hintsEnabled
+        ? 'px-3 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-extrabold border border-amber-400 transition'
+        : 'px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-300 transition';
+    }
+
+    // =========================================================================
+    // MODE 2: ELECTRON RELAY (9-STEP ELECTRON FLOW + 4-STEP ATP BONUS)
+    // =========================================================================
+    const RELAY_CHALLENGES = {
+      A: {
+        title: 'Electron Flow Pathway',
+        steps: [
+          { id: 'a1', name: 'Water (H₂O)', desc: 'Split by photolysis to supply electrons' },
+          { id: 'a2', name: 'Photosystem II (PSII)', desc: 'Absorbs light & starts electron flow' },
+          { id: 'a3', name: 'Plastoquinone (PQ)', desc: 'Carries e⁻ from PSII to cytochrome complex' },
+          { id: 'a4', name: 'Cytochrome b₆f Complex', desc: 'Pumps H⁺ ions into thylakoid lumen' },
+          { id: 'a5', name: 'Plastocyanin (PC)', desc: 'Transfers electrons to PSI' },
+          { id: 'a6', name: 'Photosystem I (PSI)', desc: 'Re-energizes electrons with sunlight' },
+          { id: 'a7', name: 'Ferredoxin (Fd)', desc: 'Carries e⁻ from PSI to NADP⁺ reductase' },
+          { id: 'a8', name: 'NADP⁺ Reductase', desc: 'Converts NADP⁺ into NADPH' },
+          { id: 'a9', name: 'NADPH', desc: 'High-energy e⁻ carrier sent to Calvin Cycle' }
+        ]
+      },
+      B: {
+        title: 'ATP Formation Bonus',
+        steps: [
+          { id: 'b1', name: 'H⁺ ions accumulate in lumen', desc: 'From photolysis & cytochrome b₆f pumping' },
+          { id: 'b2', name: 'Proton Gradient builds', desc: 'High H⁺ concentration inside vs. low outside' },
+          { id: 'b3', name: 'ATP Synthase (Chemiosmosis)', desc: 'H⁺ flows through ATP synthase turbine' },
+          { id: 'b4', name: 'ADP + Pᵢ → ATP', desc: 'Photophosphorylation produces ATP' }
+        ]
+      }
+    };
+
+    let currentRelayKey = 'A';
+    let relayPlaced = [];
+    let relayShuffled = [];
+    let relayGraded = false;
+
+    function loadRelayChallenge(key) {
+      currentRelayKey = key;
+      document.getElementById('btn-relay-A').className = key === 'A'
+        ? 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-cyan-500 text-slate-950 shadow-sm transition'
+        : 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+      document.getElementById('btn-relay-B').className = key === 'B'
+        ? 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-400 text-slate-950 shadow-sm transition'
+        : 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+      resetCurrentRelay();
+    }
+
+    function resetCurrentRelay() {
+      relayPlaced = [];
+      relayGraded = false;
+      relayShuffled = shuffleArray(RELAY_CHALLENGES[currentRelayKey].steps);
+      document.getElementById('relay-feedback').classList.add('hidden');
+      renderRelay();
+    }
+
+    function renderRelay() {
+      const steps = RELAY_CHALLENGES[currentRelayKey].steps;
+      document.getElementById('relay-progress').textContent = `${relayPlaced.length} / ${steps.length} placed`;
+
+      const chainEl = document.getElementById('relay-chain');
+      if (relayPlaced.length === 0) {
+        chainEl.innerHTML = `<span class="text-slate-400 text-sm italic">Click cards below in exact order to build the ${RELAY_CHALLENGES[currentRelayKey].title}...</span>`;
+      } else {
+        chainEl.innerHTML = relayPlaced.map((step, idx) => {
+          let pillCls = 'bg-slate-800 text-white border-2 border-emerald-500/40';
+          if (relayGraded) {
+            const ok = step.id === steps[idx].id;
+            pillCls = ok ? 'bg-emerald-500/20 text-emerald-200 border-2 border-emerald-400' : 'bg-rose-500/20 text-rose-200 border-2 border-rose-400';
+          }
+          return `
+            <div class="flex items-center gap-1.5 animate-pop">
+              <button onclick="removeRelayStep(${idx})" ${relayGraded ? 'disabled' : ''}
+                class="px-3 py-1.5 rounded-xl font-extrabold text-xs sm:text-sm shadow flex items-center gap-1.5 ${pillCls}">
+                <span class="w-5 h-5 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black flex items-center justify-center">${idx + 1}</span>
+                <span>${step.name}</span>
+                ${!relayGraded ? '<span class="text-slate-400 text-xs">×</span>' : ''}
+              </button>
+              ${idx < steps.length - 1 ? '<span class="text-cyan-400 font-extrabold">→</span>' : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      const submitBtn = document.getElementById('btn-submit-relay');
+      if (relayGraded) {
+        submitBtn.disabled = true;
+        submitBtn.className = 'px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-800 text-slate-500 cursor-not-allowed';
+        submitBtn.textContent = '✓ Pathway Submitted';
+      } else if (relayPlaced.length === steps.length) {
+        submitBtn.disabled = false;
+        submitBtn.className = 'px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow animate-unlock cursor-pointer';
+        submitBtn.textContent = '🚀 Submit Pathway';
+      } else {
+        submitBtn.disabled = true;
+        submitBtn.className = 'px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-800 text-slate-500 cursor-not-allowed';
+        submitBtn.textContent = `🔒 Submit Pathway (${relayPlaced.length}/${steps.length})`;
+      }
+
+      const poolEl = document.getElementById('relay-pool');
+      const placedIds = new Set(relayPlaced.map(s => s.id));
+      poolEl.innerHTML = relayShuffled.map(step => {
+        const used = placedIds.has(step.id);
+        return `
+          <button onclick="addRelayStep('${step.id}')" ${used || relayGraded ? 'disabled' : ''}
+            class="text-left p-3.5 rounded-2xl border-2 transition ${
+              used ? 'bg-slate-900/40 border-slate-800 opacity-35 cursor-not-allowed line-through' : 'bg-slate-900/80 border-slate-700 hover:border-cyan-400 hover:bg-slate-800 active:scale-95'
+            }">
+            <div class="font-extrabold text-white text-sm">${step.name}</div>
+            <div class="text-xs text-slate-400 mt-0.5">${step.desc}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function addRelayStep(stepId) {
+      if (relayGraded) return;
+      const step = RELAY_CHALLENGES[currentRelayKey].steps.find(s => s.id === stepId);
+      if (step && !relayPlaced.some(s => s.id === stepId)) {
+        relayPlaced.push(step);
+        renderRelay();
+      }
+    }
+
+    function removeRelayStep(idx) {
+      if (relayGraded) return;
+      relayPlaced.splice(idx, 1);
+      renderRelay();
+    }
+
+    function handleRelaySubmitWrapper() {
+      const total = RELAY_CHALLENGES[currentRelayKey].steps.length;
+      if (!relayGraded && relayPlaced.length < total) {
+        showToast(`🔒 Place all ${total} steps before submitting!`, 'warn');
+      }
+    }
+
+    function submitRelay() {
+      const steps = RELAY_CHALLENGES[currentRelayKey].steps;
+      if (relayPlaced.length < steps.length || relayGraded) return;
+      relayGraded = true;
+
+      let correct = 0;
+      steps.forEach((s, i) => { if (relayPlaced[i].id === s.id) correct++; });
+      renderRelay();
+
+      const fb = document.getElementById('relay-feedback');
+      fb.classList.remove('hidden');
+      if (correct === steps.length) {
+        fb.className = 'mb-4 p-3.5 rounded-xl text-sm font-bold border bg-emerald-500/15 border-emerald-400 text-emerald-200';
+        fb.textContent = `⚡ Flawless! ${correct} / ${steps.length} in exact sequence!`;
+        state.bestScores.relay = 'Mastered ✓';
+        updateMasteryUI();
+        addXP(70, `${RELAY_CHALLENGES[currentRelayKey].title} Mastered`);
+        unlockBadge('relay', 'Electron Sprinter');
+      } else {
+        fb.className = 'mb-4 p-3.5 rounded-xl text-sm font-semibold border bg-amber-500/15 border-amber-400 text-amber-200';
+        fb.textContent = `You got ${correct} / ${steps.length} steps in the right position (Green = Correct, Red = Out of order). Click Clear & Reshuffle to try again!`;
+        if (!state.bestScores.relay) {
+          state.bestScores.relay = `${correct}/${steps.length}`;
+          updateMasteryUI();
+        }
+      }
+    }
+
+    // =========================================================================
+    // MODE 3: INPUT / OUTPUT SORTER (TIMED OR UNTIMED TOGGLE)
+    // =========================================================================
+    const SORTER_CARDS = [
+      { title: 'Light energy', icon: '☀️', type: 'input', exp: 'Sunlight is the primary energy INPUT that excites electrons in PSII and PSI.' },
+      { title: 'Water (H₂O)', icon: '💧', type: 'input', exp: 'Water is an INPUT split during photolysis to provide electrons, H⁺ ions, and O₂.' },
+      { title: 'ADP + Pᵢ', icon: '🪫', type: 'input', exp: 'ADP + inorganic phosphate (Pᵢ) are INPUTS combined by ATP synthase to make ATP.' },
+      { title: 'NADP⁺', icon: '🧲', type: 'input', exp: 'NADP⁺ is an INPUT electron acceptor reduced to NADPH by NADP⁺ reductase.' },
+      { title: 'Oxygen (O₂)', icon: '🫧', type: 'output', exp: 'Oxygen gas is an OUTPUT released when water is split during the Light Reactions (NOT from CO₂!).' },
+      { title: 'ATP', icon: '🔋', type: 'output', exp: 'ATP is an energy OUTPUT made by ATP synthase to power the Calvin Cycle.' },
+      { title: 'NADPH', icon: '⚡', type: 'output', exp: 'NADPH is a high-energy electron carrier OUTPUT sent to the Calvin Cycle.' },
+      { title: 'Carbon Dioxide (CO₂)', icon: '☁️', type: 'trap', exp: 'TRAP! CO₂ is a Calvin Cycle input, NOT used in the Light Reactions. Oxygen comes from H₂O, not CO₂!' },
+      { title: 'Glucose (C₆H₁₂O₆)', icon: '🍬', type: 'trap', exp: 'TRAP! Glucose is NOT made in the Light Reactions — it is built later in the Calvin Cycle.' },
+      { title: 'RuBisCO', icon: '🧬', type: 'trap', exp: 'TRAP! RuBisCO is a Calvin Cycle enzyme, not part of the Light Reactions.' }
+    ];
+
+    let sorterDeck = [], sorterIdx = 0, sorterScore = 0, sorterStreak = 0, sorterLocked = false;
+    let sorterTimedMode = false, sorterTimeLeft = 45, sorterTimerInterval = null;
+
+    function toggleSorterTimerMode() {
+      sorterTimedMode = !sorterTimedMode;
+      const btn = document.getElementById('btn-sorter-timer-toggle');
+      btn.textContent = sorterTimedMode ? '⏱️ Timed: ON (45s)' : '⏱️ Timed: OFF';
+      btn.className = sorterTimedMode
+        ? 'px-3 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/50 text-rose-200 text-xs font-extrabold transition'
+        : 'px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold transition';
+      initSorter();
+    }
+
+    function initSorter() {
+      clearInterval(sorterTimerInterval);
+      sorterDeck = shuffleArray(SORTER_CARDS);
+      sorterIdx = 0; sorterScore = 0; sorterStreak = 0; sorterLocked = false;
+      sorterTimeLeft = 45;
+
+      document.getElementById('sorter-timer-pill').classList.toggle('hidden', !sorterTimedMode);
+      document.getElementById('sorter-time-left').textContent = sorterTimeLeft;
+      document.getElementById('sorter-stage').classList.remove('hidden');
+      document.getElementById('sorter-complete').classList.add('hidden');
+      document.getElementById('sorter-feedback').classList.add('hidden');
+
+      if (sorterTimedMode) {
+        sorterTimerInterval = setInterval(() => {
+          sorterTimeLeft--;
+          document.getElementById('sorter-time-left').textContent = sorterTimeLeft;
+          if (sorterTimeLeft <= 0) {
+            clearInterval(sorterTimerInterval);
+            finishSorter(true);
+          }
+        }, 1000);
+      }
+
+      renderSorterCard();
+    }
+
+    function renderSorterCard() {
+      document.getElementById('sorter-score').textContent = sorterScore;
+      document.getElementById('sorter-streak').textContent = sorterStreak;
+
+      if (sorterIdx >= sorterDeck.length) {
+        clearInterval(sorterTimerInterval);
+        finishSorter(false);
+        return;
+      }
+
+      const card = sorterDeck[sorterIdx];
+      document.getElementById('sorter-card-num').textContent = sorterIdx + 1;
+      document.getElementById('sorter-card-icon').textContent = card.icon;
+      document.getElementById('sorter-card-title').textContent = card.title;
+    }
+
+    function finishSorter(timedOut) {
+      document.getElementById('sorter-stage').classList.add('hidden');
+      document.getElementById('sorter-complete').classList.remove('hidden');
+      document.getElementById('sorter-final-msg').textContent = timedOut
+        ? `Time's up! You sorted ${sorterScore} out of ${sorterDeck.length} correctly.`
+        : `You sorted ${sorterScore} out of ${sorterDeck.length} molecules correctly!`;
+
+      if (state.bestScores.sorter === null || sorterScore > state.bestScores.sorter) {
+        state.bestScores.sorter = sorterScore;
+        updateMasteryUI();
+      }
+      addXP(sorterScore * 6, 'Input/Output Sorter');
+      if (sorterScore >= 9) unlockBadge('sorter', 'Lab Sorter');
+    }
+
+    function sortAnswer(choice) {
+      if (sorterLocked || sorterIdx >= sorterDeck.length) return;
+      sorterLocked = true;
+      const card = sorterDeck[sorterIdx];
+      const fb = document.getElementById('sorter-feedback');
+      fb.classList.remove('hidden');
+
+      if (choice === card.type) {
+        sorterScore++; sorterStreak++;
+        fb.className = 'mt-4 p-4 rounded-2xl border text-sm font-semibold bg-emerald-500/15 border-emerald-400 text-emerald-200 animate-pop';
+        fb.innerHTML = `✅ <strong>Correct!</strong> ${card.exp}`;
+      } else {
+        sorterStreak = 0;
+        fb.className = 'mt-4 p-4 rounded-2xl border text-sm font-semibold bg-rose-500/15 border-rose-400 text-rose-200 animate-shake';
+        fb.innerHTML = `❌ <strong>Not quite!</strong> ${card.exp}`;
+      }
+
+      document.getElementById('sorter-score').textContent = sorterScore;
+      document.getElementById('sorter-streak').textContent = sorterStreak;
+
+      setTimeout(() => {
+        sorterIdx++;
+        sorterLocked = false;
+        renderSorterCard();
+      }, 1350);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (state.currentMode !== 'sorter') return;
+      if (e.key === '1') sortAnswer('input');
+      if (e.key === '2') sortAnswer('output');
+      if (e.key === '3') sortAnswer('trap');
+    });
+
+    // =========================================================================
+    // MODE 4: TEST-DAY BOSS BLITZ (22 QUESTIONS + BOSS HP BAR)
+    // =========================================================================
+    const BLITZ_QUESTIONS = [
+      { tag: 'LOCATION', q: 'Where do the light-dependent reactions occur?', a: 'Thylakoid membranes of the chloroplast', opts: ['Thylakoid membranes of the chloroplast', 'Stroma of the chloroplast', 'Mitochondrial matrix', 'Cytoplasm'] },
+      { tag: 'STRUCTURE', q: 'What is a stack of thylakoids ("the little pancakes") called?', a: 'Granum (plural: Grana)', opts: ['Granum (plural: Grana)', 'Stroma', 'Lumen', 'Stomata'] },
+      { tag: 'LOCATION', q: 'What is the internal space inside a thylakoid where H⁺ ions accumulate?', a: 'Thylakoid lumen (or thylakoid space)', opts: ['Thylakoid lumen (or thylakoid space)', 'Stroma', 'Intermembrane space', 'Cytosol'] },
+      { tag: 'LOCATION', q: 'What is the fluid-filled region surrounding the thylakoids where ATP and NADPH are released?', a: 'Stroma', opts: ['Stroma', 'Thylakoid lumen', 'Granum', 'Mesophyll'] },
+      { tag: 'MUST-KNOW', q: 'Where do the electrons in the light reactions originally come from?', a: 'Water (H₂O)', opts: ['Water (H₂O)', 'Carbon dioxide (CO₂)', 'Glucose', 'ATP'] },
+      { tag: 'PHOTOLYSIS', q: 'What process splits water using light energy (H₂O → 2H⁺ + 2e⁻ + ½O₂)?', a: 'Photolysis', opts: ['Photolysis', 'Chemiosmosis', 'Photophosphorylation', 'Carbon fixation'] },
+      { tag: 'PATHWAY', q: 'Which photosystem comes FIRST in the electron transport chain?', a: 'Photosystem II (PSII)', opts: ['Photosystem II (PSII)', 'Photosystem I (PSI)', 'ATP Synthase', 'Cytochrome b₆f'] },
+      { tag: 'PATHWAY', q: 'Which photosystem comes SECOND and re-energizes electrons using sunlight?', a: 'Photosystem I (PSI)', opts: ['Photosystem I (PSI)', 'Photosystem II (PSII)', 'NADP⁺ Reductase', 'Plastocyanin'] },
+      { tag: 'OXYGEN FACT', q: 'Where does the oxygen (O₂) released during photosynthesis come from?', a: 'Water (H₂O), NOT CO₂', opts: ['Water (H₂O), NOT CO₂', 'Carbon dioxide (CO₂)', 'Glucose breakdown', 'ATP hydrolysis'] },
+      { tag: 'OXYGEN FACT', q: 'Which stage of photosynthesis produces oxygen?', a: 'Light reactions (NOT Calvin Cycle or glucose production)', opts: ['Light reactions (NOT Calvin Cycle or glucose production)', 'Calvin Cycle', 'Carbon fixation', 'Glycolysis'] },
+      { tag: 'MUST-KNOW', q: 'What two products move from the light reactions to power the Calvin Cycle?', a: 'ATP and NADPH', opts: ['ATP and NADPH', 'ADP and NADP⁺', 'Oxygen and Water', 'Glucose and CO₂'] },
+      { tag: 'MUST-KNOW', q: 'What powers ATP synthase to make ATP?', a: 'Proton flow (H⁺ moving down the proton gradient)', opts: ['Proton flow (H⁺ moving down the proton gradient)', 'Direct absorption of sunlight', 'Oxygen gas pressure', 'Splitting of CO₂'] },
+      { tag: 'VOCABULARY', q: 'What is the movement of hydrogen ions (H⁺) through ATP synthase to generate ATP called?', a: 'Chemiosmosis', opts: ['Chemiosmosis', 'Photolysis', 'Osmosis', 'Active transport'] },
+      { tag: 'VOCABULARY', q: 'What is the production of ATP using energy originally captured from sunlight called?', a: 'Photophosphorylation', opts: ['Photophosphorylation', 'Photolysis', 'Fermentation', 'Cellular respiration'] },
+      { tag: 'ETC CARRIERS', q: 'Which protein complex pumps hydrogen ions (H⁺) into the thylakoid lumen?', a: 'Cytochrome b₆f complex', opts: ['Cytochrome b₆f complex', 'Plastoquinone (PQ)', 'Ferredoxin (Fd)', 'NADP⁺ Reductase'] },
+      { tag: 'ETC CARRIERS', q: 'Which electron carrier transports electrons from PSII to the cytochrome b₆f complex?', a: 'Plastoquinone (PQ)', opts: ['Plastoquinone (PQ)', 'Plastocyanin (PC)', 'Ferredoxin (Fd)', 'NADPH'] },
+      { tag: 'ETC CARRIERS', q: 'Which electron carrier transfers electrons from cytochrome b₆f to PSI?', a: 'Plastocyanin (PC)', opts: ['Plastocyanin (PC)', 'Plastoquinone (PQ)', 'Ferredoxin (Fd)', 'ATP Synthase'] },
+      { tag: 'ETC CARRIERS', q: 'Which protein carries electrons from PSI to NADP⁺ reductase?', a: 'Ferredoxin (Fd)', opts: ['Ferredoxin (Fd)', 'Plastocyanin (PC)', 'Plastoquinone (PQ)', 'Cytochrome b₆f'] },
+      { tag: 'ENZYME', q: 'Which enzyme converts NADP⁺ into NADPH?', a: 'NADP⁺ Reductase', opts: ['NADP⁺ Reductase', 'ATP Synthase', 'RuBisCO', 'Photosystem II'] },
+      { tag: 'VOCABULARY', q: 'What does "Pᵢ" stand for in ADP + Pᵢ → ATP?', a: 'Inorganic phosphate', opts: ['Inorganic phosphate', 'Photosystem I', 'Proton ion', 'Phosphorus isotope'] },
+      { tag: 'FUNCTION', q: 'What is the specific function of NADPH in the Calvin Cycle?', a: 'Provides high-energy electrons for the Calvin Cycle', opts: ['Provides high-energy electrons for the Calvin Cycle', 'Pumps H⁺ ions into the lumen', 'Releases oxygen gas', 'Forms the thylakoid membrane'] },
+      { tag: 'VOCABULARY', q: 'What is a difference in hydrogen ion (H⁺) concentration across a membrane called?', a: 'Proton gradient', opts: ['Proton gradient', 'Electron transport chain', 'Photolysis', 'Granum'] }
+    ];
+
+    let blitzDeck = [], blitzIdx = 0, blitzScore = 0, blitzCombo = 0, blitzMissed = [], blitzAnswered = false;
+
+    function startBlitz(count) {
+      blitzDeck = shuffleArray(BLITZ_QUESTIONS).slice(0, count);
+      blitzIdx = 0; blitzScore = 0; blitzCombo = 0; blitzMissed = []; blitzAnswered = false;
+      document.getElementById('blitz-setup').classList.add('hidden');
+      document.getElementById('blitz-results').classList.add('hidden');
+      document.getElementById('blitz-active').classList.remove('hidden');
+      document.getElementById('blitz-q-total').textContent = blitzDeck.length;
+      updateBossHP();
+      renderBlitzQuestion();
+    }
+
+    function updateBossHP() {
+      const hpPct = Math.max(0, Math.round(100 - (blitzScore / blitzDeck.length) * 100));
+      document.getElementById('boss-hp-pct').textContent = hpPct;
+      document.getElementById('boss-hp-bar').style.width = `${hpPct}%`;
+    }
+
+    function renderBlitzQuestion() {
+      blitzAnswered = false;
+      const qObj = blitzDeck[blitzIdx];
+      document.getElementById('blitz-q-num').textContent = blitzIdx + 1;
+      document.getElementById('blitz-combo').textContent = blitzCombo;
+      document.getElementById('blitz-score').textContent = blitzScore;
+      document.getElementById('blitz-tag').textContent = qObj.tag;
+      document.getElementById('blitz-question').textContent = qObj.q;
+      document.getElementById('blitz-feedback').classList.add('hidden');
+      document.getElementById('blitz-next-btn').classList.add('hidden');
+
+      const opts = shuffleArray(qObj.opts);
+      document.getElementById('blitz-options').innerHTML = opts.map(opt => `
+        <button onclick="selectBlitzOption(this, '${opt.replace(/'/g, "\\'")}')"
+          class="blitz-opt text-left p-4 rounded-2xl border-2 border-slate-700 bg-slate-900/70 hover:border-purple-400 hover:bg-purple-500/10 font-semibold text-sm sm:text-base text-slate-100 transition">
+          ${opt}
+        </button>
+      `).join('');
+    }
+
+    function selectBlitzOption(btn, chosen) {
+      if (blitzAnswered) return;
+      blitzAnswered = true;
+      const qObj = blitzDeck[blitzIdx];
+      const isCorrect = chosen === qObj.a;
+      const fb = document.getElementById('blitz-feedback');
+      fb.classList.remove('hidden');
+
+      document.querySelectorAll('.blitz-opt').forEach(b => {
+        b.disabled = true;
+        if (b.textContent.trim() === qObj.a) {
+          b.className = 'blitz-opt text-left p-4 rounded-2xl border-2 border-emerald-400 bg-emerald-500/20 font-bold text-sm sm:text-base text-emerald-100';
+        }
+      });
+
+      if (isCorrect) {
+        blitzScore++; blitzCombo++;
+        updateBossHP();
+        fb.className = 'p-4 rounded-2xl border text-sm font-bold bg-emerald-500/15 border-emerald-400 text-emerald-200';
+        fb.textContent = `💥 Direct Hit! ${blitzCombo >= 3 ? `🔥 ${blitzCombo}x Streak!` : ''}`;
+      } else {
+        blitzCombo = 0;
+        blitzMissed.push({ q: qObj.q, yours: chosen, correct: qObj.a });
+        btn.className = 'blitz-opt text-left p-4 rounded-2xl border-2 border-rose-400 bg-rose-500/20 font-bold text-sm sm:text-base text-rose-100 animate-shake';
+        fb.className = 'p-4 rounded-2xl border text-sm font-semibold bg-rose-500/15 border-rose-400 text-rose-200';
+        fb.innerHTML = `❌ Missed! Correct answer: <strong class="text-white">${qObj.a}</strong>.`;
+      }
+
+      document.getElementById('blitz-combo').textContent = blitzCombo;
+      document.getElementById('blitz-score').textContent = blitzScore;
+      document.getElementById('blitz-next-btn').classList.remove('hidden');
+    }
+
+    function nextBlitzQuestion() {
+      blitzIdx++;
+      if (blitzIdx < blitzDeck.length) renderBlitzQuestion();
+      else showBlitzResults();
+    }
+
+    function showBlitzResults() {
+      document.getElementById('blitz-active').classList.add('hidden');
+      document.getElementById('blitz-results').classList.remove('hidden');
+
+      const pct = Math.round((blitzScore / blitzDeck.length) * 100);
+      document.getElementById('blitz-result-emoji').textContent = pct >= 80 ? '🏆' : '📘';
+      document.getElementById('blitz-result-title').textContent = pct >= 80 ? 'Boss Defeated!' : 'Good Practice Run!';
+      document.getElementById('blitz-result-summary').textContent = `You scored ${blitzScore} / ${blitzDeck.length} (${pct}%).`;
+
+      if (state.bestScores.blitz === null || pct > state.bestScores.blitz) {
+        state.bestScores.blitz = pct;
+        updateMasteryUI();
+      }
+      addXP(blitzScore * 5, `Boss Blitz (${pct}%)`);
+      if (pct >= 80) unlockBadge('blitz', 'Boss Master');
+
+      const missedSection = document.getElementById('blitz-missed-section');
+      const missedList = document.getElementById('blitz-missed-list');
+      if (blitzMissed.length > 0) {
+        missedSection.classList.remove('hidden');
+        missedList.innerHTML = blitzMissed.map(m => `
+          <div class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-400/30 text-xs sm:text-sm">
+            <div class="font-bold text-white mb-1">${m.q}</div>
+            <div class="text-rose-300">Your answer: <span class="line-through">${m.yours}</span></div>
+            <div class="text-emerald-300 font-bold">Correct: ${m.correct}</div>
+          </div>
+        `).join('');
+      } else {
+        missedSection.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // INIT — OPEN DIRECTLY ON THE FRONT PAGE (HOME HUB)
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      switchMode('home');
+      updateMasteryUI();
+      initDiagram();
+      loadRelayChallenge('A');
+      initSorter();
+    });
+  </script>
+</body>
+</html>
